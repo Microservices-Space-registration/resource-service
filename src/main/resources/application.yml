@@ -1,0 +1,27 @@
+server:
+  port: 8082
+  # Tras el gateway, el Location de un alta usa X-Forwarded-Host/Proto/Prefix y no el nombre interno del servicio.
+  forward-headers-strategy: framework
+
+spring:
+  application:
+    name: resource-service
+  data:
+    mongodb:
+      # URI completa con usuario y clave: la inyecta el compose; sin credenciales por defecto.
+      uri: ${RESOURCE_DB_URI:mongodb://mongo:27017/resourcedb}
+      auto-index-creation: true # crea el índice único del nombre al arrancar (ver Space)
+  mvc:
+    problemdetails:
+      enabled: true
+  jackson:
+    deserialization:
+      accept-float-as-int: false # precio y capacidad son enteros: 50000.5 no se trunca a 50000
+    mapper:
+      allow-coercion-of-scalars: false # "10" (texto) no es un número
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
