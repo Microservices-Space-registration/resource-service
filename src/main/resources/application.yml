@@ -17,6 +17,7 @@ spring:
   jackson:
     deserialization:
       accept-float-as-int: false # precio y capacidad son enteros: 50000.5 no se trunca a 50000
+      fail-on-numbers-for-enums: true # "type": 2 no es COWORKING
     mapper:
       allow-coercion-of-scalars: false # "10" (texto) no es un número
 
