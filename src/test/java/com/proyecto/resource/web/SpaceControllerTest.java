@@ -34,6 +34,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
@@ -278,7 +279,7 @@ class SpaceControllerTest {
                     Arguments.of("schedule", Map.of("MONDAY", List.of(Map.of("open", "08:00", "close", "12:00"),
                             Map.of("open", "11:00", "close", "14:00"))), "schedule"),
                     Arguments.of("schedule", Map.of("MONDAY", "08:00-20:00"), "schedule.MONDAY"),
-                    Arguments.of("schedule", Map.of("MONDAY", List.of(Map.of("open", 8, "close", 20))), "schedule.MONDAY[0].open"),
+                    Arguments.of("schedule", Map.of("MONDAY", List.of(Map.of("open", 8, "close", "20:00"))), "schedule.MONDAY[0].open"),
                     Arguments.of("schedule", List.of("MONDAY"), "schedule"),
                     Arguments.of("schedule", "lunes a viernes", "schedule"),
                     Arguments.of("attributes", Map.of("anidado", Map.of("a", 1)), "attributes"),
@@ -316,6 +317,17 @@ class SpaceControllerTest {
                     .andExpect(jsonPath("$.errors.capacity").value("debe ser al menos 1"))
                     .andExpect(jsonPath("$.errors.pricePerHour").value("debe ser un entero mayor que 0"))
                     .andExpect(jsonPath("$.errors.name").value("debe tener entre 3 y 80 caracteres"));
+        }
+
+        @ParameterizedTest
+        @CsvSource(delimiter = '|', value = {"pricePerHour|50000.5|debe ser un número entero",
+                "capacity|\"10\"|debe ser un número entero", "capacity|true|debe ser un número entero",
+                "name|12345|debe ser un texto", "name|true|debe ser un texto", "timezone|5|debe ser un texto"})
+        void unValorDeOtroTipoDiceQueSeEsperaUnEnteroOUnTexto(String field, String rawValue, String message) throws Exception {
+            String body = json.writeValueAsString(validBody()).replaceFirst("\"" + field + "\":[^,}]+", "\"" + field + "\":" + rawValue);
+
+            createAs("ADMIN", body).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errors." + field).value(message));
         }
 
         @Test

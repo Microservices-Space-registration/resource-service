@@ -1,7 +1,7 @@
 package com.proyecto.resource.web;
 
 import com.fasterxml.jackson.databind.JsonMappingException;
-import com.fasterxml.jackson.databind.exc.InvalidFormatException;
+import com.fasterxml.jackson.databind.exc.MismatchedInputException;
 import com.proyecto.resource.identity.ForbiddenException;
 import com.proyecto.resource.identity.UnauthorizedException;
 import com.proyecto.resource.service.SpaceNameAlreadyExistsException;
@@ -74,7 +74,7 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     protected ResponseEntity<Object> handleHttpMessageNotReadable(HttpMessageNotReadableException ex,
             HttpHeaders headers, HttpStatusCode status, WebRequest request) {
         if (ex.getCause() instanceof JsonMappingException mapping && !mapping.getPath().isEmpty()) {
-            Class<?> target = mapping instanceof InvalidFormatException format ? format.getTargetType() : null;
+            Class<?> target = mapping instanceof MismatchedInputException mismatch ? mismatch.getTargetType() : null;
             return invalid(ex, Map.of(path(mapping), describe(target)), headers, status, request);
         }
         ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, "Cuerpo inválido",
@@ -137,11 +137,19 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         return path.length() > MAX_FIELD_NAME ? path.substring(0, MAX_FIELD_NAME) + "…" : path.toString();
     }
 
-    private static String describe(Class<?> target) {
-        if (target != null && target.isEnum()) {
-            return "debe ser uno de: " + Arrays.stream(target.getEnumConstants()).map(Object::toString)
+    /** Qué se esperaba en un campo cuyo valor no pudo convertirse; nunca repite lo recibido. */
+    private static String describe(Class<?> expected) {
+        if (expected == null) {
+            return "tiene un formato no válido";
+        }
+        if (expected.isEnum()) {
+            return "debe ser uno de: " + Arrays.stream(expected.getEnumConstants()).map(Object::toString)
                     .collect(Collectors.joining(", "));
         }
-        return "tiene un formato no válido";
+        if (Integer.class.equals(expected) || Long.class.equals(expected) || int.class.equals(expected)
+                || long.class.equals(expected)) {
+            return "debe ser un número entero";
+        }
+        return String.class.equals(expected) ? "debe ser un texto" : "tiene un formato no válido";
     }
 }
